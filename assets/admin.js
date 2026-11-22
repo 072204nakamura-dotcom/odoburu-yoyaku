@@ -66,7 +66,9 @@
       '</div><p class="sub">Web受付：' + (c.stopped ? '<span class="pill ng">停止中</span>' : c.open ? '<span class="pill ok">受付中</span>' : '<span class="pill ng">上限に達した</span>') + '</p></div>' +
       '<div class="card scroll"><b>受取時間ごとの数</b><table><tr><th>時間</th>' + c.dates.map(function (d) { return '<th class="r">' + dl(d) + '</th>'; }).join('') + '</tr>' + slotRows + '</table></div>' + exCard +
       '<details class="card" id="addbox"><summary><b>電話・店頭・LINEの予約を入力する</b></summary><form id="af">' +
-      (D.scan ? '<div class="scanbox"><label class="mini" for="scan-f" style="display:inline-block;margin:0;font-weight:700">📷 紙の予約表を写真で読み取る</label><input type="file" id="scan-f" accept="image/*" capture="environment" hidden>' +
+      (D.scan ? '<div class="scanbox"><b>紙の予約表を写真で読み取る</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">' +
+        '<label class="mini" for="scan-f" style="display:inline-block;margin:0;font-weight:700">📷 カメラで撮る</label><input type="file" id="scan-f" accept="image/*" capture="environment" hidden>' +
+        '<label class="mini" for="scan-g" style="display:inline-block;margin:0;font-weight:700">🖼 撮ってある写真を選ぶ</label><input type="file" id="scan-g" accept="image/*" hidden></div>' +
         '<p class="sub" id="scan-msg" style="margin:6px 0 0">紙の予約表を撮ると、下の欄に内容が入ります。登録はされないので、紙と見比べてから「予約を登録」を押してください。</p><img id="scan-img" class="scanimg" alt="読み取った予約表の写真" hidden></div>' : '') +
       '<div class="row"><div><label for="a-via">受付方法</label><select id="a-via"><option>電話</option><option>店頭</option><option>LINE</option></select></div>' +
       '<div><label for="a-qty">' + (EX.length ? esc(c.product) + 'の数' : '数') + '</label><input id="a-qty" type="number" min="' + (EX.length ? 0 : 1) + '" value="1"></div></div>' +
@@ -324,8 +326,10 @@
       };
     }
     app.querySelectorAll('[data-memo]').forEach(function (b) { b.onclick = function () { var x = D.list.filter(function (y) { return y.no === b.dataset.memo; })[0]; var m = prompt('店のメモ', x.memo); if (m !== null) upd({ no: x.no, memo: m }); }; });
-    var sf = document.getElementById('scan-f');
-    if (sf) sf.onchange = function () { if (sf.files && sf.files[0]) scan(sf.files[0]); sf.value = ''; };
+    ['scan-f', 'scan-g'].forEach(function (id) {
+      var sf = document.getElementById(id);
+      if (sf) sf.onchange = function () { if (sf.files && sf.files[0]) scan(sf.files[0]); sf.value = ''; };
+    });
     document.getElementById('af').onsubmit = function (e) {
       e.preventDefault();
       var v = function (id) { return document.getElementById(id).value.trim(); };
