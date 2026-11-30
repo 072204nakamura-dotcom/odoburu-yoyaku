@@ -152,6 +152,8 @@
       call('reserve', data)
         .then(function (r) {
           if (!r.ok) { return call('config').then(function (c) { if (c && c.dates) cfg = c; sel.time = r.code === 'slotfull' ? '' : sel.time; form(r.error); }); }
+          // 上の「残り○台」を、いま入った予約のぶんだけ減らして表示する
+          if (typeof cfg.remain === 'number') cfg.remain = Math.max(0, cfg.remain - (Number(sel.qty) || 0));
           app.innerHTML = head() + '<div class="card"><p>ご予約を承りました。ありがとうございます。</p>' +
             '<p class="sub">受付番号</p><p class="big">' + esc(r.no) + '</p>' +
             '<p>' + dl(sel.date) + ' ' + esc(sel.time) + ' に ' + esc(cfg.place) + ' でお渡しします。<br>' +
