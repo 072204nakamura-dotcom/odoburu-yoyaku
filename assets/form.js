@@ -24,6 +24,16 @@
     exs().forEach(function (x) { if (exNum(x) > 0) a.push(esc(x.name) + ' × ' + exNum(x) + esc(exUnit())); });
     return a;
   }
+  // 予約完了の画面の「LINEに控えを残す」：お店の公式アカウントのトークを、控えの文を入力済みにして開く（送信はお客様が押す）
+  function memoUrl(no, tel) {
+    var oa = (window.SHOPS[SHOP] || {}).line;
+    if (!oa) return '';
+    var t = ['【ご予約の控え】' + cfg.shop, '受付番号：' + no];
+    if (sel.qty > 0) t.push(cfg.product + ' ' + sel.qty + cfg.unit);
+    exs().forEach(function (x) { if (exNum(x) > 0) t.push(x.name + ' ' + exNum(x) + exUnit()); });
+    t.push('受取：' + dl(sel.date) + ' ' + sel.time, '合計：' + yen(total()) + '（税込）', 'お名前：' + sel.name + ' 様');
+    return 'https://line.me/R/oaMessage/' + encodeURIComponent(oa) + '/?' + encodeURIComponent(t.join('\n'));
+  }
   function load() {
     app.innerHTML = '<p class="sub">読み込んでいます…</p>';
     call('config').then(function (c) {
@@ -128,6 +138,8 @@
             '<p class="sub">受付番号</p><p class="big">' + esc(r.no) + '</p>' +
             '<p>' + dl(sel.date) + ' ' + esc(sel.time) + ' に ' + esc(cfg.place) + ' でお渡しします。<br>' +
             (exCount() ? lines().join('<br>') + '<br>合計 ' : lines().join('') + '　') + yen(total()) + '（税込）</p>' +
+            (memoUrl(r.no) ? '<a class="btn" href="' + esc(memoUrl(r.no)) + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;background:#06c755;color:#fff">LINEに控えを残す</a>' +
+              '<p class="sub">押すとLINEが開き、控えの文が入力された状態になります。そのまま送信すると、' + esc(cfg.shop) + 'のトークに控えが残ります。</p>' : '') +
             '<p class="sub">この画面を保存（スクリーンショット）しておいてください。' + (cfg.telCancel ? 'キャンセルは、このページを開き直して下の「ご予約のキャンセルはこちら」から、お電話番号とお名前でできます。変更はお電話で：' : '変更・キャンセルはお電話で：') + esc(cfg.tel) + '</p></div>';
         })
         .catch(function () { form('送信できたか確認できませんでした。お手数ですがお電話（' + cfg.tel + '）でご確認ください。'); });
