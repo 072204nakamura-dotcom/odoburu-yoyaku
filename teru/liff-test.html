@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>LINE控えのテスト｜Café照</title><link rel="stylesheet" href="../assets/style.css"></head>
+<body><main class="wrap"><div class="shop">Café照</div><h1>LINE控えのテスト</h1>
+<div class="card"><p>このページは、予約の控えがLINEに届くかを確かめるためのものです。予約は作りません。</p>
+<p class="sub" id="st">準備しています…</p><button class="btn" id="go" disabled>テストの控えを送る</button></div></main>
+<script src="../assets/shops.js"></script>
+<script>
+(function () {
+  var API = window.SHOPS.teru.api, st = document.getElementById('st'), go = document.getElementById('go');
+  function say(t) { st.textContent = t; }
+  function call(a, d) { return fetch(API + '?action=' + a + (d ? '&data=' + encodeURIComponent(JSON.stringify(d)) : '')).then(function (r) { return r.json(); }); }
+  call('config').then(function (c) {
+    if (!c.liffId) return say('GASのスクリプト プロパティに LIFF_ID が入っていません。');
+    var sc = document.createElement('script'); sc.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
+    sc.onload = function () {
+      liff.init({ liffId: c.liffId }).then(function () {
+        if (!liff.isLoggedIn()) return say('LINEの中で開かれていません。LINEのトークに貼った https://liff.line.me/' + c.liffId + ' から開いてください。');
+        say('準備ができました。ボタンを押すと、Café照のトークにテストの文が届きます。'); go.disabled = false;
+        go.onclick = function () {
+          go.disabled = true; say('送っています…');
+          call('liffTest', { idToken: liff.getIDToken() }).then(function (r) {
+            say(r.ok ? '送りました。Café照のトークを見てください。' : '失敗（' + r.step + '）：' + r.error); go.disabled = false;
+          }).catch(function () { say('通信できませんでした。'); go.disabled = false; });
+        };
+      }).catch(function (e) { say('LIFFの準備に失敗：' + (e && e.message ? e.message : e)); });
+    };
+    document.head.appendChild(sc);
+  }).catch(function () { say('GASにつながりませんでした。'); });
+})();
+</script></body></html>
