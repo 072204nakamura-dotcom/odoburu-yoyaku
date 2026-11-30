@@ -226,7 +226,7 @@
         if (!r2.ok) return cancelView(r2.error);
         cx.no = '';
         app.innerHTML = head() + '<div class="card"><p><b>' + esc(r2.no) + ' のご予約をキャンセルしました。</b></p>' +
-          '<p class="sub">またのご利用をお待ちしております。</p><button class="btn sub2" id="cbk">予約の画面に戻る</button></div>';
+          '<p class="sub">ご連絡ありがとうございます。</p><button class="btn sub2" id="cbk">予約の画面に戻る</button></div>';
         document.getElementById('cbk').onclick = function () { load(); };
       }).catch(function () { cancelView('送信できたか確認できませんでした。お手数ですがお電話（' + cfg.tel + '）でご確認ください。'); });
     };
