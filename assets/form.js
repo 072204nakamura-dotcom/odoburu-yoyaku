@@ -34,11 +34,27 @@
     t.push('受取：' + dl(sel.date) + ' ' + sel.time, '合計：' + yen(total()) + '（税込）', 'お名前：' + sel.name + ' 様');
     return 'https://line.me/R/oaMessage/' + encodeURIComponent(oa) + '/?' + encodeURIComponent(t.join('\n'));
   }
+  // LINEの中で開いたとき（LIFF）：控えをLINEで送れるように、お客様のIDトークンを用意する。LINEの外では何もしない
+  var liffOn = false;
+  function liffStart() {
+    if (!cfg.liffId || liffOn || window.__liffLoading) return;
+    window.__liffLoading = true;
+    var sc = document.createElement('script');
+    sc.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
+    sc.onload = function () {
+      window.liff.init({ liffId: cfg.liffId }).then(function () {
+        liffOn = window.liff.isLoggedIn();
+        var n = document.getElementById('liff-note'); if (n && liffOn) n.hidden = false;
+      }).catch(function () {});
+    };
+    document.head.appendChild(sc);
+  }
+  function liffToken() { try { return liffOn ? (window.liff.getIDToken() || '') : ''; } catch (e) { return ''; } }
   function load() {
     app.innerHTML = '<p class="sub">読み込んでいます…</p>';
     call('config').then(function (c) {
       if (!c || !c.dates) throw new Error('config');
-      cfg = c; if (!sel.date && c.dates.length === 1) sel.date = c.dates[0]; if (location.hash === '#cancel') cancelView(); else form();
+      cfg = c; liffStart(); if (!sel.date && c.dates.length === 1) sel.date = c.dates[0]; if (location.hash === '#cancel') cancelView(); else form();
     }).catch(function () { app.innerHTML = '<p class="err">読み込めませんでした。電波の良い所でページを開き直してください。</p>'; });
   }
   function slotLeft(d, t) { var v = cfg.slots[d + ' ' + t]; return v === null || v === undefined ? Infinity : v; }
@@ -91,6 +107,7 @@
       '<label for="tel">電話番号</label><input id="tel" type="tel" inputmode="numeric" autocomplete="tel" placeholder="09012345678" value="' + esc(sel.tel || '') + '">' +
       '<label for="note">ご要望（任意）</label><textarea id="note" maxlength="200">' + esc(sel.note || '') + '</textarea>' +
       '<p class="sub">お支払い：' + esc(cfg.pay) + '</p>' +
+      '<p class="sub" id="liff-note"' + (liffOn ? '' : ' hidden') + '>ご予約の控えを、LINEのトークにお送りします。</p>' +
       (msg ? '<p class="err">' + esc(msg) + '</p>' : '') +
       '<button class="btn" type="submit">確認する</button></form>' + foot();
     bindFoot();
@@ -131,6 +148,7 @@
       this.disabled = true; this.textContent = '送信しています…';
       var data = { qty: sel.qty, date: sel.date, time: sel.time, name: sel.name, tel: tel, note: sel.note, rid: rid };
       if (exCount()) data.items = items;
+      var tk = liffToken(); if (tk) data.idToken = tk;
       call('reserve', data)
         .then(function (r) {
           if (!r.ok) { return call('config').then(function (c) { if (c && c.dates) cfg = c; sel.time = r.code === 'slotfull' ? '' : sel.time; form(r.error); }); }
@@ -138,7 +156,8 @@
             '<p class="sub">受付番号</p><p class="big">' + esc(r.no) + '</p>' +
             '<p>' + dl(sel.date) + ' ' + esc(sel.time) + ' に ' + esc(cfg.place) + ' でお渡しします。<br>' +
             (exCount() ? lines().join('<br>') + '<br>合計 ' : lines().join('') + '　') + yen(total()) + '（税込）</p>' +
-            (memoUrl(r.no) ? '<a class="btn" href="' + esc(memoUrl(r.no)) + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;background:#06c755;color:#fff">LINEに控えを残す</a>' +
+            (r.lineSent ? '<p><b>ご予約の控えを、LINEのトークにお送りしました。</b></p>' : '') +
+            (memoUrl(r.no) && !r.lineSent ? '<a class="btn" href="' + esc(memoUrl(r.no)) + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;background:#06c755;color:#fff">LINEに控えを残す</a>' +
               '<p class="sub">押すとLINEが開き、控えの文が入力された状態になります。そのまま送信すると、' + esc(cfg.shop) + 'のトークに控えが残ります。</p>' : '') +
             '<p class="sub">この画面を保存（スクリーンショット）しておいてください。' + (cfg.telCancel ? 'キャンセルは、このページを開き直して下の「ご予約のキャンセルはこちら」から、お電話番号とお名前でできます。変更はお電話で：' : '変更・キャンセルはお電話で：') + esc(cfg.tel) + '</p></div>';
         })
